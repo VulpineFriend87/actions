@@ -39,7 +39,7 @@ repositories {
 }
 
 dependencies {
-    implementation("top.vulpine:actions:0.2.0")
+    implementation("top.vulpine:actions:0.3.0")
     implementation("eu.okaeri:okaeri-configs-yaml-bukkit:5.0.13")
     implementation("eu.okaeri:okaeri-configs-serdes-bukkit:5.0.13")
 
@@ -540,6 +540,15 @@ Values supplied through the context are escaped before being rendered as text, s
 player whose name contains MiniMessage syntax cannot alter the formatting of a message
 or inject a clickable tag. Values are **not** escaped inside commands or condition
 operands, where the raw text is what is wanted.
+
+A value the server owner wrote, such as a rank name with a gradient, can keep its
+formatting. Never pass anything a player can set this way:
+
+```java
+ActionContext.builder(scheduler)
+        .value("player", player.getName())
+        .markup("rank", rank.name());
+```
 
 ---
 

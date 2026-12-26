@@ -5,9 +5,11 @@ import org.bukkit.entity.Player;
 import top.vulpine.actions.Actions;
 import top.vulpine.commons.text.Colorize;
 
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -31,6 +33,7 @@ public final class ActionContext {
     private final Player player;
     private final PlatformScheduler scheduler;
     private final Map<String, String> values;
+    private final Set<String> markup;
     private final SequenceRegistry sequences;
 
     /**
@@ -46,6 +49,7 @@ public final class ActionContext {
         this.player = builder.player;
         this.scheduler = builder.scheduler;
         this.values = Map.copyOf(builder.values);
+        this.markup = Set.copyOf(builder.markup);
         this.sequences = builder.sequences;
     }
 
@@ -72,7 +76,7 @@ public final class ActionContext {
     }
 
     /**
-     * @return the placeholder values, already escaped, keyed without percent signs
+     * @return the placeholder values as given, keyed without percent signs
      */
     public Map<String, String> values() {
         return values;
@@ -152,7 +156,8 @@ public final class ActionContext {
         }
 
         for (Map.Entry<String, String> entry : values.entrySet()) {
-            String value = escape ? Colorize.escape(entry.getValue()) : entry.getValue();
+            boolean literal = escape && !markup.contains(entry.getKey());
+            String value = literal ? Colorize.escape(entry.getValue()) : entry.getValue();
             result = result.replace('%' + entry.getKey() + '%', value);
         }
 
@@ -171,6 +176,7 @@ public final class ActionContext {
 
         Builder builder = new Builder(scheduler).player(player).sequences(sequences);
         builder.values.putAll(values);
+        builder.markup.addAll(markup);
 
         if (extra != null) {
             extra.forEach(builder::value);
@@ -186,6 +192,7 @@ public final class ActionContext {
 
         private final PlatformScheduler scheduler;
         private final Map<String, String> values = new LinkedHashMap<>();
+        private final Set<String> markup = new HashSet<>();
         private Player player;
         private SequenceRegistry sequences;
 
@@ -226,6 +233,24 @@ public final class ActionContext {
          */
         public Builder value(final String key, final Object value) {
             values.put(key, value == null ? "" : String.valueOf(value));
+            markup.remove(key);
+            return this;
+        }
+
+        /**
+         * Adds a placeholder value that is itself MiniMessage, such as a name
+         * formatted in a config.
+         *
+         * <p>Never escaped, so only for text the server owner wrote. Anything a player
+         * can set belongs in {@link #value}.</p>
+         *
+         * @param key the name, without percent signs
+         * @param value the value; null becomes an empty string
+         * @return this builder
+         */
+        public Builder markup(final String key, final Object value) {
+            value(key, value);
+            markup.add(key);
             return this;
         }
 
